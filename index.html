@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>보건의료정보관리 실습: 암등록(ICD-O-3 & 요약병기) AI 감사 시뮬레이터</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-light: #f0fdfa;
+      --border: #cbd5e1;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --success-bg: #ecfdf5;
+      --success-border: #10b981;
+      --success-text: #065f46;
+      --error-bg: #fef2f2;
+      --error-border: #ef4444;
+      --error-text: #991b1b;
+    }
+    * { box-sizing: border-box; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif; }
+    body { margin: 0; background: #f8fafc; color: var(--text-main); line-height: 1.6; }
+    header {
+      background: var(--primary); color: #fff; padding: 18px 28px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 1.22rem; font-weight: 700; }
+    header .badge { background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 999px; font-size: 0.85rem; }
+    .container { max-width: 1140px; margin: 24px auto; padding: 0 16px; }
+    .card {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 20px;
+    }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 840px) { .grid { grid-template-columns: 1fr; } }
+    h2 { margin-top: 0; font-size: 1.08rem; color: var(--primary); border-bottom: 2px solid var(--primary-light); padding-bottom: 8px; }
+    .emr-box { background: #f1f5f9; border-left: 4px solid var(--primary); padding: 14px 16px; border-radius: 6px; font-size: 0.93rem; }
+    .emr-row { margin-bottom: 8px; }
+    .emr-label { font-weight: 700; color: #334155; display: inline-block; width: 115px; vertical-align: top; }
+    .emr-val { display: inline-block; width: calc(100% - 120px); }
+    .ai-box { background: #fffbeb; border: 1px solid #fcd34d; padding: 14px 16px; border-radius: 8px; margin-top: 14px; font-size: 0.92rem; }
+    .ai-title { font-weight: 700; color: #92400e; margin-bottom: 6px; font-size: 0.95rem; }
+    .form-group { margin-bottom: 15px; }
+    label.q-title { display: block; font-weight: 700; margin-bottom: 7px; font-size: 0.94rem; }
+    .radio-group label {
+      display: block; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+      margin-bottom: 6px; cursor: pointer; font-size: 0.91rem; transition: all 0.15s;
+    }
+    .radio-group label:hover { background: var(--primary-light); border-color: var(--primary); }
+    input[type="radio"] { margin-right: 8px; }
+    input[type="text"], input[type="password"], select {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.94rem;
+    }
+    .btn {
+      background: var(--primary); color: #fff; border: none; padding: 12px 22px;
+      border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background 0.15s;
+    }
+    .btn:hover { background: #115e59; }
+    .btn-next { background: #2563eb; margin-top: 12px; }
+    .btn-next:hover { background: #1d4ed8; }
+    .feedback { margin-top: 16px; padding: 16px; border-radius: 8px; display: none; font-size: 0.93rem; }
+    .feedback.success { background: var(--success-bg); border: 1px solid var(--success-border); color: var(--success-text); display: block; }
+    .feedback.error { background: var(--error-bg); border: 1px solid var(--error-border); color: var(--error-text); display: block; }
+    .progress-bar { display: flex; gap: 8px; margin-bottom: 20px; }
+    .step-pill {
+      flex: 1; text-align: center; padding: 8px; border-radius: 8px; font-size: 0.88rem;
+      font-weight: 600; background: #e2e8f0; color: #475569;
+    }
+    .step-pill.active { background: var(--primary); color: #fff; }
+    .step-pill.done { background: #10b981; color: #fff; }
+    .hidden { display: none; }
+    .cert-box {
+      border: 3px double var(--primary); padding: 28px; border-radius: 12px; background: #fff; text-align: center;
+    }
+    .cert-code {
+      display: inline-block; background: var(--primary-light); color: var(--primary);
+      font-size: 1.4rem; font-weight: 800; padding: 10px 24px; border-radius: 8px;
+      border: 1px dashed var(--primary); margin: 14px 0; letter-spacing: 2px;
+    }
+    .lock-notice {
+      background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px 14px;
+      font-size: 0.9rem; color: #334155; margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🎗️ 보건의료정보관리 실습: 암등록(ICD-O-3 & 요약병기) AI 감사 시뮬레이터</h1>
+  <span class="badge">수강생 전용 실습 모드</span>
+</header>
+
+<div class="container">
+  <!-- 1단계: 수업 입장 코드 및 학습자 정보 입력 -->
+  <div id="intro-screen" class="card">
+    <h2>실습 입장 인증 및 학습자 등록</h2>
+    <div class="lock-notice">
+      🔒 본 실습 프로그램은 수강생 전용입니다. 강의실 또는 LMS에 공지된 <strong>수업 입장 코드</strong>와 본인의 학번·성명을 입력해 주세요.
+    </div>
+    <p style="color: var(--text-muted); font-size: 0.93rem;">
+      병리조직검사 결과지와 임상 기록을 판독하여 AI 암등록 엔진이 자동 추출한 <strong>ICD-O-3(원발부위·조직형태/행태)</strong> 및 <strong>요약병기(Summary Stage)</strong>의 오류를 감사하는 실습입니다. 총 3개 증례 통과 시 수료 확인서가 발급됩니다.
+    </p>
+    <div style="max-width: 600px; margin-top: 16px;">
+      <div class="form-group">
+        <label class="q-title" for="class-passcode">수업 입장 코드</label>
+        <input type="password" id="class-passcode" placeholder="공지된 입장 코드를 입력하세요" />
+      </div>
+      <div class="grid">
+        <div class="form-group">
+          <label class="q-title" for="student-id">학번</label>
+          <input type="text" id="student-id" placeholder="예: 202612345" />
+        </div>
+        <div class="form-group">
+          <label class="q-title" for="student-name">성명</label>
+          <input type="text" id="student-name" placeholder="예: 홍길동" />
+        </div>
+      </div>
+    </div>
+    <button class="btn" onclick="startPractice()">암등록 감사 실습 시작하기</button>
+  </div>
+
+  <!-- 2단계: 증례 감사 화면 -->
+  <div id="practice-screen" class="hidden">
+    <div class="progress-bar">
+      <div id="pill-0" class="step-pill active">Case 1. 유방 상피내암</div>
+      <div id="pill-1" class="step-pill">Case 2. S상결장 선암종</div>
+      <div id="pill-2" class="step-pill">Case 3. 폐암 뇌전이 판별</div>
+    </div>
+
+    <div class="grid">
+      <!-- 좌측: 병리 및 임상기록 -->
+      <div class="card">
+        <h2 id="case-title">Case 1</h2>
+        <div class="emr-box" id="emr-content"></div>
+        <div class="ai-box">
+          <div class="ai-title">🤖 AI 암등록 자동 추출 엔진 제안 결과</div>
+          <div id="ai-suggestion"></div>
+        </div>
+      </div>
+
+      <!-- 우측: 암등록 감사 입력 -->
+      <div class="card">
+        <h2>암등록사(CTR) 감사(Audit) 판정</h2>
+
+        <div class="form-group">
+          <label class="q-title">1. AI 제안 암등록 코드에 대한 감사 판정</label>
+          <div class="radio-group">
+            <label><input type="radio" name="audit-decision" value="approve" /> 승인 (원발부위, 조직행태, 요약병기가 모두 정확함)</label>
+            <label><input type="radio" name="audit-decision" value="reject" /> 반려 및 수정 (세부 부위 누락, 행태(/2 vs /3) 또는 원발·전이 오인)</label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="q-title" for="topo-code">2. 원발부위 코드 (ICD-O-3 Topography)</label>
+          <select id="topo-code"></select>
+        </div>
+
+        <div class="form-group">
+          <label class="q-title" for="morph-code">3. 조직학적 형태 및 행태 코드 (Morphology / Behavior)</label>
+          <select id="morph-code"></select>
+        </div>
+
+        <div class="form-group">
+          <label class="q-title" for="stage-code">4. 요약병기 (SEER Summary Stage)</label>
+          <select id="stage-code"></select>
+        </div>
+
+        <button class="btn" onclick="submitAudit()">감사 결과 제출 및 검증</button>
+        <div id="feedback-box" class="feedback"></div>
+        <button id="next-btn" class="btn btn-next hidden" onclick="nextCase()">다음 증례로 이동 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3단계: 최종 완료 인증 화면 -->
+  <div id="cert-screen" class="card hidden">
+    <div class="cert-box">
+      <h2 style="border: none; font-size: 1.4rem; margin-bottom: 6px;">🎓 암등록(ICD-O-3 & 요약병기) AI 감사 실습 완료 확인서</h2>
+      <p style="color: var(--text-muted); margin-top: 0;">본 학생은 3개 암등록 증례에 대한 병리보고서 판독 및 AI 코딩 감사를 완료하였습니다.</p>
+      <div style="margin: 18px 0; font-size: 1.05rem;">
+        <strong>학번:</strong> <span id="cert-id"></span> &nbsp;|&nbsp;
+        <strong>성명:</strong> <span id="cert-name"></span> &nbsp;|&nbsp;
+        <strong>완료일시:</strong> <span id="cert-time"></span>
+      </div>
+      <div>실습 통과 인증 코드</div>
+      <div class="cert-code">CANCER-REG-8502</div>
+      <p style="font-size: 0.9rem; color: #475569; margin-bottom: 0;">
+        ※ 이 화면을 캡처하거나 위 인증 코드를 LMS(학습관리시스템) 실습 과제란에 제출해 주세요.
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ▼ 수업 입장 비밀번호 설정 (원하시는 비밀번호로 변경 가능)
+  const CLASS_PASSCODE = "2026med";
+
+  const cases = [
+    {
+      title: "Case 1. 좌측 유방 상외측 사분원 관상피내암 (DCIS)",
+      emr: `
+        <div class="emr-row"><span class="emr-label">환자정보:</span> <span class="emr-val">48세 / 여성 (유방보존술 시행)</span></div>
+        <div class="emr-row"><span class="emr-label">수술기록:</span> <span class="emr-val">Left breast, upper-outer quadrant (UOQ), lumpectomy</span></div>
+        <div class="emr-row"><span class="emr-label">병리보고서:</span> <span class="emr-val">Ductal carcinoma in situ (DCIS), high nuclear grade, with comedo necrosis. No stromal invasion identified (기질 침윤 없음). 절제연 음성, 감시림프절 전이 없음(0/2).</span></div>
+      `,
+      ai: "<strong>AI 제안:</strong> 원발부위 <code>C50.9</code>(상세불명 유방) / 형태 <code>8500/3</code>(침윤성 관암종) / 요약병기 <code>1 (Localized)</code> — <em>신뢰도 79%</em><br><span style='font-size:0.85rem; color:#78350f;'>※ AI 오류 사유: 'carcinoma' 키워드로 인해 침윤성(/3)으로 자동 분류</span>",
+      correctDecision: "reject",
+      topoOptions: [
+        { val: "", text: "-- 원발부위(Topography) 선택 --" },
+        { val: "C50.9", text: "C50.9 (상세불명의 유방)" },
+        { val: "C50.4", text: "C50.4 (유방의 상외측 사분원, UOQ)" },
+        { val: "C50.2", text: "C50.2 (유방의 상내측 사분원, UIQ)" }
+      ],
+      correctTopo: "C50.4",
+      morphOptions: [
+        { val: "", text: "-- 형태학/행태(Morphology) 선택 --" },
+        { val: "8500/3", text: "8500/3 (침윤성 관암종 NOS)" },
+        { val: "8500/2", text: "8500/2 (비침윤성 관내암종, DCIS)" },
+        { val: "8520/2", text: "8520/2 (소엽상피내암, LCIS)" }
+      ],
+      correctMorph: "8500/2",
+      stageOptions: [
+        { val: "", text: "-- 요약병기(Summary Stage) 선택 --" },
+        { val: "0", text: "0 : In situ (상피내암 / 제자리암)" },
+        { val: "1", text: "1 : Localized only (국한)" },
+        { val: "3", text: "3 : Regional lymph nodes only (국소 림프절 전이)" }
+      ],
+      correctStage: "0",
+      explanation: "정확합니다! 수술기록의 상외측 사분원(<strong>C50.4</strong>)을 반영해야 하며, 병리보고서상 기질 침윤이 없는 관상피내암(DCIS)이므로 행태코드 <strong>/2 (8500/2)</strong> 및 요약병기 <strong>0 (In situ)</strong>으로 등록해야 합니다."
+    },
+    {
+      title: "Case 2. S상결장 선암종 (장막하층 침윤 및 국소 림프절 전이)",
+      emr: `
+        <div class="emr-row"><span class="emr-label">환자정보:</span> <span class="emr-val">66세 / 남성 (전방절제술 시행)</span></div>
+        <div class="emr-row"><span class="emr-label">수술/병리:</span> <span class="emr-val">Sigmoid colon, anterior resection. Histologic type: Adenocarcinoma, moderately differentiated. Depth of invasion: Tumor invades through muscularis propria into pericolorectal tissues (장막하층 침윤). Regional lymph nodes: 3 out of 18 pericolic lymph nodes positive for metastasis. 원격전이 소견 없음.</span></div>
+      `,
+      ai: "<strong>AI 제안:</strong> 원발부위 <code>C18.9</code>(상세불명 결장) / 형태 <code>8140/3</code> / 요약병기 <code>1 (Localized)</code> — <em>신뢰도 82%</em><br><span style='font-size:0.85rem; color:#78350f;'>※ AI 오류 사유: 결장 세부 부위 및 림프절 전이(3/18) 누락</span>",
+      correctDecision: "reject",
+      topoOptions: [
+        { val: "", text: "-- 원발부위(Topography) 선택 --" },
+        { val: "C18.9", text: "C18.9 (상세불명의 결장)" },
+        { val: "C18.7", text: "C18.7 (S상결장, Sigmoid colon)" },
+        { val: "C20.9", text: "C20.9 (직장, Rectum)" }
+      ],
+      correctTopo: "C18.7",
+      morphOptions: [
+        { val: "", text: "-- 형태학/행태(Morphology) 선택 --" },
+        { val: "8140/3", text: "8140/3 (선암종 NOS, Adenocarcinoma)" },
+        { val: "8140/2", text: "8140/2 (상피내 선암종)" },
+        { val: "8480/3", text: "8480/3 (점액선암종)" }
+      ],
+      correctMorph: "8140/3",
+      stageOptions: [
+        { val: "", text: "-- 요약병기(Summary Stage) 선택 --" },
+        { val: "1", text: "1 : Localized only (국한)" },
+        { val: "2", text: "2 : Regional by direct extension only (직접 침윤만)" },
+        { val: "4", text: "4 : Regional by BOTH direct extension and lymph node involvement (직접 침윤 + 국소 림프절 전이)" }
+      ],
+      correctStage: "4",
+      explanation: "정확합니다! 원발부위는 <strong>C18.7 (S상결장)</strong>이며, 고유근층을 뚫고 결장주위 조직(장막하층)까지 직접 침윤(Regional extension)한 동시에 결장주위 림프절 3개 전이(Regional LN)가 동반되었으므로 요약병기 <strong>4 (Regional by BOTH)</strong>에 해당합니다."
+    },
+    {
+      title: "Case 3. 폐 우상엽 소세포암 (뇌 전이 조직검사로 확진된 사례)",
+      emr: `
+        <div class="emr-row"><span class="emr-label">환자정보:</span> <span class="emr-val">71세 / 남성 (두통 및 마비로 내원)</span></div>
+        <div class="emr-row"><span class="emr-label">영상/임상:</span> <span class="emr-val">Chest CT 상 우측 폐 상엽(Right upper lobe, RUL)에 4.8cm 크기의 원발성 폐종괴와 종격동 림프절 비대 확인. Brain MRI 상 좌측 전두엽 다발성 전이 종양 확인.</span></div>
+        <div class="emr-row"><span class="emr-label">병리보고서:</span> <span class="emr-val">Brain, left frontal lobe, stereotactic biopsy: Metastatic small cell carcinoma, consistent with lung primary (TTF-1 양성).</span></div>
+      `,
+      ai: "<strong>AI 제안:</strong> 원발부위 <code>C71.1</code>(전두엽, 뇌) / 형태 <code>8041/3</code> / 요약병기 <code>1 (Localized)</code> — <em>신뢰도 76%</em><br><span style='font-size:0.85rem; color:#78350f;'>※ AI 오류 사유: 조직검체 채취 부위(Brain)를 원발부위로 오인</span>",
+      correctDecision: "reject",
+      topoOptions: [
+        { val: "", text: "-- 원발부위(Topography) 선택 --" },
+        { val: "C71.1", text: "C71.1 (전두엽 - 조직검사 채취 부위)" },
+        { val: "C34.1", text: "C34.1 (폐의 상엽, RUL - 실제 원발 부위)" },
+        { val: "C80.9", text: "C80.9 (원발부위 불명)" }
+      ],
+      correctTopo: "C34.1",
+      morphOptions: [
+        { val: "", text: "-- 형태학/행태(Morphology) 선택 --" },
+        { val: "8041/3", text: "8041/3 (소세포암종 NOS, Small cell carcinoma)" },
+        { val: "8041/6", text: "8041/6 (전이성 소세포암종 - 암등록 행태 /6 사용)" },
+        { val: "8070/3", text: "8070/3 (편평세포암종)" }
+      ],
+      correctMorph: "8041/3",
+      stageOptions: [
+        { val: "", text: "-- 요약병기(Summary Stage) 선택 --" },
+        { val: "1", text: "1 : Localized only (국한)" },
+        { val: "3", text: "3 : Regional lymph nodes only (국소 림프절)" },
+        { val: "7", text: "7 : Distant site(s) / node(s) involved (원격 전이)" }
+      ],
+      correctStage: "7",
+      explanation: "정확합니다! 암등록 원칙상 조직검사를 전이 부위(뇌)에서 시행했더라도 <strong>원발부위(C34.1, 폐 우상엽)</strong>를 등록하며, 중앙암등록본부 지침상 전이 행태코드(/6) 대신 원발성 악성 행태코드인 <strong>/3 (8041/3)</strong>을 부여하고 요약병기는 <strong>7 (Distant)</strong>로 등록합니다."
+    }
+  ];
+
+  let currentIdx = 0;
+
+  function startPractice() {
+    const code = document.getElementById("class-passcode").value.trim();
+    const sid = document.getElementById("student-id").value.trim();
+    const sname = document.getElementById("student-name").value.trim();
+
+    if (code !== CLASS_PASSCODE) {
+      alert("수업 입장 코드가 일치하지 않습니다. 공지된 코드를 다시 확인해 주세요.");
+      return;
+    }
+    if (!sid || !sname) {
+      alert("학번과 성명을 모두 입력해 주세요.");
+      return;
+    }
+    document.getElementById("intro-screen").classList.add("hidden");
+    document.getElementById("practice-screen").classList.remove("hidden");
+    loadCase(0);
+  }
+
+  function loadCase(idx) {
+    currentIdx = idx;
+    const c = cases[idx];
+    document.getElementById("case-title").innerText = c.title;
+    document.getElementById("emr-content").innerHTML = c.emr;
+    document.getElementById("ai-suggestion").innerHTML = c.ai;
+
+    document.querySelectorAll('input[name="audit-decision"]').forEach(el => el.checked = false);
+
+    document.getElementById("topo-code").innerHTML = c.topoOptions.map(o => `<option value="${o.val}">${o.text}</option>`).join("");
+    document.getElementById("morph-code").innerHTML = c.morphOptions.map(o => `<option value="${o.val}">${o.text}</option>`).join("");
+    document.getElementById("stage-code").innerHTML = c.stageOptions.map(o => `<option value="${o.val}">${o.text}</option>`).join("");
+
+    const fb = document.getElementById("feedback-box");
+    fb.className = "feedback";
+    fb.innerHTML = "";
+    document.getElementById("next-btn").classList.add("hidden");
+  }
+
+  function submitAudit() {
+    const c = cases[currentIdx];
+    const dec = document.querySelector('input[name="audit-decision"]:checked')?.value;
+    const topo = document.getElementById("topo-code").value;
+    const morph = document.getElementById("morph-code").value;
+    const stage = document.getElementById("stage-code").value;
+
+    const fb = document.getElementById("feedback-box");
+
+    if (!dec || !topo || !morph || !stage) {
+      fb.className = "feedback error";
+      fb.innerHTML = "⚠️ 1번부터 4번까지 모든 암등록 감사 항목을 선택한 뒤 제출해 주세요.";
+      return;
+    }
+
+    if (dec === c.correctDecision && topo === c.correctTopo && morph === c.correctMorph && stage === c.correctStage) {
+      fb.className = "feedback success";
+      fb.innerHTML = `✅ <strong>암등록 감사 통과!</strong><br>${c.explanation}`;
+      document.getElementById(`pill-${currentIdx}`).classList.remove("active");
+      document.getElementById(`pill-${currentIdx}`).classList.add("done");
+
+      const nextBtn = document.getElementById("next-btn");
+      nextBtn.innerText = currentIdx < cases.length - 1 ? "다음 증례로 이동 →" : "최종 실습 완료 확인서 발급 →";
+      nextBtn.classList.remove("hidden");
+    } else {
+      fb.className = "feedback error";
+      fb.innerHTML = "❌ <strong>암등록 감사 기준 미충족:</strong> 병리보고서의 침윤 깊이, 원발 부위 여부, 암등록 행태(/2 vs /3) 및 요약병기 기준을 다시 확인해 주세요.";
+    }
+  }
+
+  function nextCase() {
+    if (currentIdx < cases.length - 1) {
+      document.getElementById(`pill-${currentIdx + 1}`).classList.add("active");
+      loadCase(currentIdx + 1);
+    } else {
+      document.getElementById("practice-screen").classList.add("hidden");
+      document.getElementById("cert-screen").classList.remove("hidden");
+      document.getElementById("cert-id").innerText = document.getElementById("student-id").value.trim();
+      document.getElementById("cert-name").innerText = document.getElementById("student-name").value.trim();
+      document.getElementById("cert-time").innerText = new Date().toLocaleString("ko-KR");
+    }
+  }
+</script>
+
+</body>
+</html>
